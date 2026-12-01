@@ -4,7 +4,9 @@
 # Use Microsoft's FIPS-validated Go distribution (uses OpenSSL backend for FIPS)
 # Use --platform=$TARGETPLATFORM so CGO compiles natively via QEMU, avoiding
 # cross-compiler issues with CGO_ENABLED=1 on arm64.
-FROM --platform=$TARGETPLATFORM mcr.microsoft.com/oss/go/microsoft/golang:1.25 AS builder
+FROM --platform=$TARGETPLATFORM mcr.microsoft.com/oss/go/microsoft/golang:1.26.10-1-azurelinux3.0@sha256:ad2f3b8eabd6110d3537e270d633cbfaa2108b98cd04a41df430512a9617f7bb AS builder
+
+ENV GOTOOLCHAIN=local
 
 WORKDIR /workspace
 
@@ -32,7 +34,7 @@ RUN CGO_ENABLED=1 \
 
 # Use Azure Linux distroless base as FIPS-compliant runtime image.
 # 'base' variant includes glibc and libssl required by the CGO/OpenSSL-linked binary.
-FROM --platform=$TARGETPLATFORM mcr.microsoft.com/azurelinux/distroless/base:3.0
+FROM --platform=$TARGETPLATFORM mcr.microsoft.com/azurelinux/distroless/base:3.0.20261116@sha256:11ecd8f7cd1cad0e4fbb565ab98768f1a2ce35cb2730c867217baac011ae8645
 WORKDIR /
 COPY --from=builder /workspace/manager .
 USER 65532:65532

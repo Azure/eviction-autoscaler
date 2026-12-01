@@ -951,6 +951,20 @@ Notes:
 - For the `docker-buildx` Makefile target, if `PLATFORMS` is omitted, it defaults to `linux/arm64,linux/amd64,linux/s390x,linux/ppc64le`.
 - In `hack/release.sh`, if `RELEASE_PLATFORMS` is omitted, it defaults to `linux/amd64,linux/arm64`.
 
+#### Security rebuild requirements
+
+The Dockerfile pins Microsoft Go `1.26.10` and Azure Linux distroless base
+`3.0.20261116` by multi-architecture digest. This base contains
+`prebuilt-ca-certificates 3.0.0-20.azl3` on AMD64 and ARM64, newer than the
+`3.0.0-19.azl3` minimum for distrusting the compromised eMudhra/emSign CAs.
+Go `1.26.10` addresses GO-2026-6809; local development and CI use the same
+minimum Go version.
+
+For Managed DALEC builds, apply the same security requirements to its separate
+production spec. Verify the published image's `manager` Go build metadata and
+CA package inventory on both architectures before rolling out a new chart.
+Rebuilding or publishing a chart alone does not remediate running clusters.
+
 ```bash
 kubectl create ns laboratory
 kubectl create deployment -n laboratory piggie --image nginx

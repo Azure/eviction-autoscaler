@@ -12,6 +12,11 @@ on:
         required: false
         type: boolean
         default: false
+      verify_install_only:
+        description: 'Install and verify tools only. Skip Azure authentication and all publishing.'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -80,12 +85,17 @@ jobs:
       run: |
         set -euo pipefail
         # Match the last successful release while investigating managed-identity login.
-        cask_file="$RUNNER_TEMP/azure-cli.rb"
+        tap="local/eas-azure-cli"
+        tap_dir="$(brew --repository)/Library/Taps/local/homebrew-eas-azure-cli"
+        if [[ ! -d "$tap_dir" ]]; then
+          brew tap-new --no-git "$tap"
+        fi
+        mkdir -p "$tap_dir/Casks"
         curl --fail --silent --show-error --location \
           "https://raw.githubusercontent.com/Homebrew/homebrew-cask/82cd436ff8b91529618cfa1b209783ca36349360/Casks/a/azure-cli.rb" \
-          --output "$cask_file"
+          --output "$tap_dir/Casks/azure-cli.rb"
         brew uninstall --cask --force azure-cli
-        HOMEBREW_NO_AUTO_UPDATE=1 brew install --cask --require-sha "$cask_file"
+        HOMEBREW_NO_AUTO_UPDATE=1 brew install --cask --require-sha "$tap/azure-cli"
         echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
 
     - name: Verify Docker installation
@@ -127,6 +137,7 @@ jobs:
       run: chmod +x ./hack/release.sh 
 
     - name: 'Login to the ACR'
+      if: ${{ !inputs.verify_install_only }}
       env:
         RELEASE_ACR: aksmcrimagescommon #owned by aks dev infra
         TAG_VERSION: ${{ inputs.tag || github.ref_name }}

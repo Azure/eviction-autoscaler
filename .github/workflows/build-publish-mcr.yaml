@@ -71,9 +71,17 @@ jobs:
         fi
 
         # Update and install required packages via brew
-        brew install yq cosign trivy azure-cli crane
+        brew install yq cosign trivy crane
 
         echo "All tools installed successfully."
+
+    - name: Set up Azure CLI 2.92.0
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Match the last successful release while investigating managed-identity login.
+        sudo apt-get install -y --allow-downgrades "azure-cli=2.92.0-1~$(lsb_release -cs)"
+        echo "/opt/az/bin" >> "$GITHUB_PATH"
 
     - name: Verify Docker installation
       run: docker --version
@@ -87,7 +95,14 @@ jobs:
       uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
     - name: Verify Azure CLI installation
-      run: az --version
+      run: |
+        command -v az
+        az --version
+        actual_version="$(az version --query '"azure-cli"' --output tsv)"
+        if [[ "$actual_version" != "2.92.0" ]]; then
+          echo "::error::Expected Azure CLI 2.92.0, found $actual_version"
+          exit 1
+        fi
 
     - name: Verify yq installation
       run: yq --version

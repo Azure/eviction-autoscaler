@@ -80,12 +80,13 @@ jobs:
       run: |
         set -euo pipefail
         # Match the last successful release while investigating managed-identity login.
-        sudo apt-get install -y python3-venv
-        cli_venv="$RUNNER_TEMP/azure-cli-2.92.0"
-        /usr/bin/python3 -m venv "$cli_venv"
-        "$cli_venv/bin/python" -m pip install --disable-pip-version-check "azure-cli==2.92.0"
-        "$cli_venv/bin/az" --version
-        echo "$cli_venv/bin" >> "$GITHUB_PATH"
+        cask_file="$RUNNER_TEMP/azure-cli.rb"
+        curl --fail --silent --show-error --location \
+          "https://raw.githubusercontent.com/Homebrew/homebrew-cask/82cd436ff8b91529618cfa1b209783ca36349360/Casks/a/azure-cli.rb" \
+          --output "$cask_file"
+        brew uninstall --cask --force azure-cli
+        HOMEBREW_NO_AUTO_UPDATE=1 brew install --cask --require-sha "$cask_file"
+        echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
 
     - name: Verify Docker installation
       run: docker --version

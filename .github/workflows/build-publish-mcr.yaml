@@ -80,8 +80,12 @@ jobs:
       run: |
         set -euo pipefail
         # Match the last successful release while investigating managed-identity login.
-        sudo apt-get install -y --allow-downgrades "azure-cli=2.92.0-1~$(lsb_release -cs)"
-        echo "/opt/az/bin" >> "$GITHUB_PATH"
+        sudo apt-get install -y python3-venv
+        cli_venv="$RUNNER_TEMP/azure-cli-2.92.0"
+        /usr/bin/python3 -m venv "$cli_venv"
+        "$cli_venv/bin/python" -m pip install --disable-pip-version-check "azure-cli==2.92.0"
+        "$cli_venv/bin/az" --version
+        echo "$cli_venv/bin" >> "$GITHUB_PATH"
 
     - name: Verify Docker installation
       run: docker --version

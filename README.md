@@ -909,12 +909,17 @@ Notes:
 
 #### Security rebuild requirements
 
-The Dockerfile pins Microsoft Go `1.26.10` and Azure Linux distroless base
+The Dockerfile pins Microsoft Go `1.26.11` and Azure Linux distroless base
 `3.0.20261116` by multi-architecture digest. This base contains
 `prebuilt-ca-certificates 3.0.0-20.azl3` on AMD64 and ARM64, newer than the
 `3.0.0-19.azl3` minimum for distrusting the compromised eMudhra/emSign CAs.
-Go `1.26.10` addresses GO-2026-6809; local development and CI use the same
-minimum Go version.
+Go `1.26.11` retains the GO-2026-6809 fix and updates the standard library
+beyond `1.26.10`; local development and CI use the same minimum Go version.
+The dependency baseline also includes KEDA `2.21.0`, `golang.org/x/net`
+`0.62.0`, and `golang.org/x/text` `0.43.0` for the additional dependency
+findings. The obsolete `knative.dev/pkg` dependency is no longer required.
+Rebuild and scan the final image on both architectures; updating module
+versions alone is not evidence that every finding is fixed or reachable.
 
 For Managed DALEC builds, apply the same security requirements to its separate
 production spec. Verify the published image's `manager` Go build metadata and

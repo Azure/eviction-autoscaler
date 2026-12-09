@@ -4,7 +4,7 @@
 # Use Microsoft's FIPS-validated Go distribution (uses OpenSSL backend for FIPS)
 # Use --platform=$TARGETPLATFORM so CGO compiles natively via QEMU, avoiding
 # cross-compiler issues with CGO_ENABLED=1 on arm64.
-FROM --platform=$TARGETPLATFORM mcr.microsoft.com/oss/go/microsoft/golang:1.26.10-1-azurelinux3.0@sha256:ad2f3b8eabd6110d3537e270d633cbfaa2108b98cd04a41df430512a9617f7bb AS builder
+FROM --platform=$TARGETPLATFORM mcr.microsoft.com/oss/go/microsoft/golang:1.26.11-1-azurelinux3.0@sha256:f7943ea3d63774612cf7423c4cb1d7a0a4998235cf58777f302e298becebe60b AS builder
 
 ENV GOTOOLCHAIN=local
 

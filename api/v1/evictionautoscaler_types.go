@@ -50,7 +50,3 @@ type EvictionAutoScalerList struct {
 	metav1.ListMeta `json:"metadata,omitempty"`
 	Items           []EvictionAutoScaler `json:"items"`
 }
-
-func init() {
-	SchemeBuilder.Register(&EvictionAutoScaler{}, &EvictionAutoScalerList{})
-}

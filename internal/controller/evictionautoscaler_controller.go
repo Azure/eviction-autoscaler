@@ -312,8 +312,19 @@ func (r *EvictionAutoScalerReconciler) Reconcile(ctx context.Context, req ctrl.R
 		// Track scaling opportunity
 		metrics.ScalingOpportunityCounter.WithLabelValues(EvictionAutoScaler.Namespace, EvictionAutoScaler.Spec.TargetName, metrics.ScaleDownAction, metrics.CooldownElapsedSignal).Inc()
 
-		//okay we have allowed disruptions, revert target to the original state
-		err = surgeApplier.RevertSurge(ctx, EvictionAutoScaler.Status.MinReplicas)
+		// Revert the object that still carries the surge marker. detectSurgeApplier
+		// follows the live HPA or KEDA object, so an autoscaler created during a
+		// Deployment surge would be updated and the Deployment left surged.
+		// Deletion teardown already uses this marker lookup.
+		revertApplier := surgeApplier
+		surgeOwner, ownerErr := resolveSurgeOwner(ctx, r.Client, EvictionAutoScaler.Namespace, EvictionAutoScaler.Spec.TargetName, EvictionAutoScaler.Spec.TargetKind, target)
+		if ownerErr != nil {
+			return ctrl.Result{}, ownerErr
+		}
+		if surgeOwner != nil {
+			revertApplier = surgeOwner
+		}
+		err = revertApplier.RevertSurge(ctx, EvictionAutoScaler.Status.MinReplicas)
 		if err != nil {
 			return ctrl.Result{}, err
 		}
@@ -327,7 +338,7 @@ func (r *EvictionAutoScalerReconciler) Reconcile(ctx context.Context, req ctrl.R
 		clearSurgeGauges(EvictionAutoScaler.Namespace, EvictionAutoScaler.Spec.TargetName)
 
 		// Log the scaling action
-		logger.Info(fmt.Sprintf("Reverted surge on %s %s/%s (via %s)", EvictionAutoScaler.Spec.TargetKind, target.Obj().GetNamespace(), target.Obj().GetName(), surgeApplier.Name()))
+		logger.Info(fmt.Sprintf("Reverted surge on %s %s/%s (via %s)", EvictionAutoScaler.Spec.TargetKind, target.Obj().GetNamespace(), target.Obj().GetName(), revertApplier.Name()))
 		// Save ResourceVersion to EvictionAutoScaler status this will cause another reconcile.
 		logger.Info(fmt.Sprintf("TargetGeneration moving from %d->%d", EvictionAutoScaler.Status.TargetGeneration, target.Obj().GetGeneration()))
 		EvictionAutoScaler.Status.TargetGeneration = target.Obj().GetGeneration()
